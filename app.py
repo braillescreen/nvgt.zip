@@ -49,7 +49,7 @@ def handle_api_error(func: Callable) -> Callable:
 @handle_api_error
 def fetch_from_api(url: str, params: dict = None) -> Any:
 	"""Fetch data from a URL and return the JSON/text response."""
-	response = session.get(url, params=params)
+	response = session.get(url, params=params, timeout=config.request_timeout)
 	response.raise_for_status()
 	return response.json() if "application/json" in response.headers.get("Content-Type", "") else response.text.strip()
 

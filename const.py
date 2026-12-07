@@ -60,6 +60,7 @@ class Config:
 	dev_url: str = "https://github.com/samtupy/nvgt"
 	github_api: str = "https://api.github.com/repos/samtupy/nvgt"
 	debugging: bool = False
+	request_timeout: float = 10.0
 	version_cache: Cache = field(default_factory=lambda: Cache(ttl=300))
 	release_cache: Cache = field(default_factory=lambda: Cache(ttl=900))
 	commits_cache: Cache = field(default_factory=lambda: Cache(ttl=300))
