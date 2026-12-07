@@ -66,8 +66,7 @@ def fetch_latest_github_release() -> dict:
 
 def fetch_github_commits() -> list:
 	"""Fetch recent GitHub commits."""
-	limit = min(100, max(1, int(request.args.get("limit", 100))))
-	return fetch_from_api(f"{config.github_api}/commits", params={"per_page": limit})
+	return fetch_from_api(f"{config.github_api}/commits", params={"per_page": 100})
 
 
 def detect_platform_from_ua() -> str | None:
@@ -135,6 +134,8 @@ def commits() -> ResponseReturnValue:
 	commits_data = config.commits_cache.get_or_fetch(fetch_github_commits)
 	if not commits_data:
 		abort(500, description="Failed to get NVGT commits")
+	limit = min(100, max(1, request.args.get("limit", 100, type=int)))
+	commits_data = commits_data[:limit]
 	if request.path.endswith((".txt", "/commits")):
 		lines = [
 			(
