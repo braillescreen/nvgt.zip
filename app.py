@@ -12,6 +12,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 """
 
 import logging
+import re
 from typing import Any
 
 import requests
@@ -29,6 +30,7 @@ if config.debugging:
 	logging.basicConfig(level=logging.DEBUG)
 
 session = requests.Session()
+VERSION_PATTERN = re.compile(r"\d+(\.\d+)+[\w.-]*")
 
 
 @app.errorhandler(UpstreamError)
@@ -51,7 +53,10 @@ def fetch_from_api(url: str, params: dict | None = None) -> Any:
 
 def fetch_nvgt_version() -> str:
 	"""Fetch the latest NVGT version string."""
-	return fetch_from_api(f"{config.base_url}/downloads/latest_version")
+	version = fetch_from_api(f"{config.base_url}/downloads/latest_version")
+	if not isinstance(version, str) or not VERSION_PATTERN.fullmatch(version):
+		raise UpstreamError(f"Unexpected NVGT version string: {version!r:.100}")
+	return version
 
 
 def fetch_latest_github_release() -> dict:
