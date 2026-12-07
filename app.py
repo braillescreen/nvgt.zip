@@ -91,7 +91,7 @@ def download(platform: str) -> ResponseReturnValue:
 		platform = detected
 	if extension := PLATFORM_EXTENSIONS.get(platform):
 		version = config.version_cache.get_or_fetch(fetch_nvgt_version)
-		return redirect(f"{config.base_url}/downloads/nvgt_{version}.{extension}", code=301)
+		return redirect(f"{config.base_url}/downloads/nvgt_{version}.{extension}", code=302)
 	return render_template("404.html"), 404
 
 
