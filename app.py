@@ -12,15 +12,14 @@ Permission is granted to anyone to use this software for any purpose, including 
 """
 
 import logging
-from functools import wraps
-from typing import Any, Callable
+from typing import Any
 
 import requests
 import user_agents
 from flask import Flask, Response, abort, jsonify, redirect, render_template, request
 from flask.typing import ResponseReturnValue
 
-from const import OS_FAMILY_TO_PLATFORM, PLATFORM_EXTENSIONS, Config
+from const import OS_FAMILY_TO_PLATFORM, PLATFORM_EXTENSIONS, Config, UpstreamError
 
 config = Config()
 app = Flask(__name__)
@@ -32,26 +31,22 @@ if config.debugging:
 session = requests.Session()
 
 
-def handle_api_error(func: Callable) -> Callable:
-	"""Decorator to handle request errors and abort on failure."""
-
-	@wraps(func)
-	def wrapper(*args, **kwargs) -> Any:
-		try:
-			return func(*args, **kwargs)
-		except requests.RequestException as e:
-			app.logger.error(f"API request failed: {e}")
-			abort(502, description=f"Failed to fetch data: {e}")
-
-	return wrapper
+@app.errorhandler(UpstreamError)
+def handle_upstream_error(e: UpstreamError) -> ResponseReturnValue:
+	return f"Failed to fetch data: {e}", 502
 
 
-@handle_api_error
-def fetch_from_api(url: str, params: dict = None) -> Any:
+def fetch_from_api(url: str, params: dict | None = None) -> Any:
 	"""Fetch data from a URL and return the JSON/text response."""
-	response = session.get(url, params=params, timeout=config.request_timeout)
-	response.raise_for_status()
-	return response.json() if "application/json" in response.headers.get("Content-Type", "") else response.text.strip()
+	try:
+		response = session.get(url, params=params, timeout=config.request_timeout)
+		response.raise_for_status()
+		if "application/json" in response.headers.get("Content-Type", ""):
+			return response.json()
+		return response.text.strip()
+	except requests.RequestException as e:
+		app.logger.error(f"API request failed: {e}")
+		raise UpstreamError(str(e)) from e
 
 
 def fetch_nvgt_version() -> str:
